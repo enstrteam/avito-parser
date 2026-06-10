@@ -1,0 +1,4 @@
+{
+  "typeCheckingMode": "standard",
+  "extraPaths": ["api/src", "consumer/src"]
+}
