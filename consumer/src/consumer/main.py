@@ -4,10 +4,19 @@ import signal
 from loguru import logger
 
 from consumer.services.rabbitmq import RabbitMQConsumer
+from consumer.services.selenium_client import SeleniumClient
+
+selenium = SeleniumClient()
 
 
 async def handle_message(payload: dict) -> None:
-    logger.info("Received message: {}", payload)
+    url = payload.get("url")
+    if not url:
+        logger.warning("Received message without 'url' field: {}", payload)
+        return
+
+    html = await selenium.fetch_html(url)
+    logger.debug("HTML for {}:\n{}", url, html)
 
 
 async def main() -> None:

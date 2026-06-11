@@ -9,6 +9,7 @@ class Settings(BaseSettings):
 
     rabbitmq_url: str
     rabbitmq_queue: str = "browse_queue"
+    selenium_grid_url: str
 
 
 settings = Settings()  # pyright: ignore[reportCallIssue]
