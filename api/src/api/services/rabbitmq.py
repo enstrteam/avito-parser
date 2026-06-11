@@ -3,6 +3,7 @@ from typing import Protocol
 
 from aio_pika import DeliveryMode, Message, connect_robust
 from aio_pika.abc import AbstractChannel, AbstractRobustConnection
+from loguru import logger
 
 from api.core.config import settings
 
@@ -22,6 +23,7 @@ class RabbitMQPublisher:
         if self.connection and not self.connection.is_closed:
             return
 
+        logger.info("Connecting to RabbitMQ at {}...", self.url)
         self.connection = await connect_robust(self.url)
         self.channel = await self.connection.channel()
 
@@ -29,6 +31,7 @@ class RabbitMQPublisher:
             self.queue_name,
             durable=True,
         )
+        logger.info("Connected. Queue '{}' declared.", self.queue_name)
 
     async def publish(self, message: dict) -> None:
         if not self.channel or self.channel.is_closed:
@@ -41,7 +44,9 @@ class RabbitMQPublisher:
             ),
             routing_key=self.queue_name,
         )
+        logger.debug("Published message to '{}': {}", self.queue_name, message)
 
     async def close(self):
         if self.connection and not self.connection.is_closed:
             await self.connection.close()
+            logger.info("RabbitMQ connection closed.")
