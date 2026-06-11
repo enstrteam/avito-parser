@@ -1,8 +1,8 @@
-from api.services.rabbitmq import RabbitMQPublisher
+from api.services.rabbitmq import MessagePublisher
 
 
 class BrowseService:
-    def __init__(self, publisher: RabbitMQPublisher):
+    def __init__(self, publisher: MessagePublisher):
         self.publisher = publisher
 
     async def browse(self, url: str) -> dict:

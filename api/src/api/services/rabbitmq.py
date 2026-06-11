@@ -1,4 +1,5 @@
 import json
+from typing import Protocol
 
 from aio_pika import DeliveryMode, Message, connect_robust
 from aio_pika.abc import AbstractChannel, AbstractRobustConnection
@@ -6,23 +7,30 @@ from aio_pika.abc import AbstractChannel, AbstractRobustConnection
 from api.core.config import settings
 
 
+class MessagePublisher(Protocol):
+    async def publish(self, message: dict) -> None: ...
+
+
 class RabbitMQPublisher:
     def __init__(self):
         self.url = settings.rabbitmq_url
+        self.queue_name = settings.rabbitmq_queue
         self.connection: AbstractRobustConnection | None = None
         self.channel: AbstractChannel | None = None
 
     async def connect(self):
-        if not self.connection:
-            self.connection = await connect_robust(self.url)
-            self.channel = await self.connection.channel()
+        if self.connection and not self.connection.is_closed:
+            return
 
-            await self.channel.declare_queue(
-                "browse_queue",
-                durable=True,
-            )
+        self.connection = await connect_robust(self.url)
+        self.channel = await self.connection.channel()
 
-    async def publish(self, message: dict):
+        await self.channel.declare_queue(
+            self.queue_name,
+            durable=True,
+        )
+
+    async def publish(self, message: dict) -> None:
         if not self.channel or self.channel.is_closed:
             raise RuntimeError("Producer is not connected to RabbitMQ.")
 
@@ -31,11 +39,9 @@ class RabbitMQPublisher:
                 body=json.dumps(message).encode(),
                 delivery_mode=DeliveryMode.PERSISTENT,
             ),
-            routing_key="browse_queue",
+            routing_key=self.queue_name,
         )
 
     async def close(self):
-        if self.channel and not self.channel.is_closed:
-            await self.channel.close()
         if self.connection and not self.connection.is_closed:
             await self.connection.close()
