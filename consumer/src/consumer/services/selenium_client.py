@@ -1,5 +1,4 @@
 import asyncio
-from functools import partial
 
 from loguru import logger
 from selenium import webdriver
@@ -31,7 +30,6 @@ def _fetch_html(url: str) -> str:
 class SeleniumClient:
     async def fetch_html(self, url: str) -> str:
         logger.info("Fetching URL: {}", url)
-        loop = asyncio.get_running_loop()
-        html = await loop.run_in_executor(None, partial(_fetch_html, url))
+        html = await asyncio.to_thread(_fetch_html, url)
         logger.info("Fetched {} bytes from {}", len(html), url)
         return html
